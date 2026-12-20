@@ -3,6 +3,7 @@
   "short_name": "Mumtaz",
   "description": "Mumtaz Laundry Express - Menyempurnakan Pekerjaan Ibu - Sengata, Kutai Timur",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "fullscreen",
   "orientation": "any",
   "background_color": "#0F2A44",
