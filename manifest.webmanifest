@@ -1,0 +1,24 @@
+{
+  "name": "Mumtaz Laundry",
+  "short_name": "Mumtaz",
+  "description": "Mumtaz Laundry Express - Menyempurnakan Pekerjaan Ibu - Sengata, Kutai Timur",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0F2A44",
+  "theme_color": "#0F2A44",
+  "icons": [
+    {
+      "src": "https://drive.google.com/thumbnail?id=1JWN5pFyVVA_DqZGlvl5YzEtPam9CeD90&sz=w192",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://drive.google.com/thumbnail?id=1JWN5pFyVVA_DqZGlvl5YzEtPam9CeD90&sz=w512",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
