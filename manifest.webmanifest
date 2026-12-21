@@ -4,10 +4,10 @@
   "description": "Mumtaz Laundry Express - Menyempurnakan Pekerjaan Ibu - Dukuh Patihan Desa Ketileng Kec. Todanan (Blora)",
   "start_url": "./index.html",
   "scope": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "orientation": "any",
-  "background_color": "#0F2A44",
-  "theme_color": "#0F2A44",
+  "background_color": "#EC4899",
+  "theme_color": "#EC4899",
   "icons": [
     {
       "src": "https://drive.google.com/thumbnail?id=1JWN5pFyVVA_DqZGlvl5YzEtPam9CeD90&sz=w192",
