@@ -155,6 +155,8 @@
 
   function showNetStatus(msg, isOnline){
     if(!netToast) return;
+    netToast.style.pointerEvents = 'none';
+    netToast.style.whiteSpace = 'nowrap';
     netToast.textContent = msg;
     netToast.classList.toggle('online', !!isOnline);
     netToast.classList.add('show');
@@ -395,10 +397,26 @@
       a.click();
       setTimeout(function(){ if(a.parentNode) a.parentNode.removeChild(a); }, 400);
       return true;
-    }catch(e){
-      showNetStatus('Fallback RawBT gagal dibuka', false);
+     }catch(e){
+      showRawBtDownloadNotice();
       return false;
-    }
+     }
+  }
+ function showRawBtDownloadNotice(){
+    if(!netToast) return;
+    var rawbtUrl = 'https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter';
+    netToast.classList.remove('online');
+    netToast.classList.add('show');
+    netToast.style.pointerEvents = 'auto';
+    netToast.style.whiteSpace = 'normal';
+    netToast.innerHTML = 'RawBT belum terpasang. <a href="' + rawbtUrl + '" target="_blank" rel="noopener noreferrer" style="color:#FDE68A;text-decoration:underline;margin-left:4px">Download RawBT</a>';
+    clearTimeout(netTimer);
+    netTimer = setTimeout(function(){
+      netToast.classList.remove('show');
+      netToast.style.pointerEvents = 'none';
+      netToast.style.whiteSpace = 'nowrap';
+      netToast.textContent = '';
+    }, 9000);
   }
 </script>
 </body>
