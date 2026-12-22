@@ -361,15 +361,45 @@
       if(frame && frame.contentWindow){
         frame.contentWindow.postMessage({type:'MUMTAZ_PRINT_RESULT', ok:true}, '*');
       }
-    } catch(err){
-      var msg = (err && err.message) ? err.message : 'Gagal print Bluetooth';
-      showNetStatus(msg, false);
-      postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name);
-      if(frame && frame.contentWindow){
-        frame.contentWindow.postMessage({type:'MUMTAZ_PRINT_RESULT', ok:false, error:msg}, '*');
-      }
-    }
+      } catch(err){
+            var msg = (err && err.message) ? err.message : 'Gagal print Bluetooth';
+            showNetStatus(msg + ' — mencoba RawBT...', false);
+            postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name);
+            var rawbtUsed = triggerRawBtFallback(data.text || '');
+            if(frame && frame.contentWindow){
+              frame.contentWindow.postMessage({
+                type:'MUMTAZ_PRINT_RESULT',
+                ok:false,
+                fallback:rawbtUsed ? 'rawbt' : 'none',
+                error:msg
+              }, '*');
+            }
+          }
   });
+ function toBase64Utf8(bytes){
+    var bin = '';
+    for(var i=0;i<bytes.length;i++){
+      bin += String.fromCharCode(bytes[i]);
+    }
+    return btoa(bin);
+  }
+  function triggerRawBtFallback(text){
+    try{
+      var bytes = encodeEscPos(text || '');
+      var b64 = toBase64Utf8(bytes);
+      var url = 'rawbt:base64,' + b64;
+      var a = document.createElement('a');
+      a.href = url;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){ if(a.parentNode) a.parentNode.removeChild(a); }, 400);
+      return true;
+    }catch(e){
+      showNetStatus('Fallback RawBT gagal dibuka', false);
+      return false;
+    }
+  }
 </script>
 </body>
 </html>
