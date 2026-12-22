@@ -88,9 +88,77 @@
     padding-bottom:env(safe-area-inset-bottom);
     overscroll-behavior-y:auto;touch-action:pan-y;
   }
-  #appFrame.withBanner{
+#appFrame.withBanner{
     top:calc(env(safe-area-inset-top) + 54px);
     height:calc(100dvh - env(safe-area-inset-top) - 54px);
+  }
+
+  /* ===== WIDGET BLUETOOTH MENGAMBANG ===== */
+  #btFab{
+    position:fixed;
+    right:12px;
+    bottom:calc(82px + env(safe-area-inset-bottom));
+    z-index:260;
+    display:flex;align-items:center;gap:6px;
+    background:#1F2937;color:#fff;
+    border:1px solid rgba(255,255,255,.22);
+    border-radius:99px;
+    padding:9px 13px;
+    font-size:12px;font-weight:800;
+    box-shadow:0 8px 22px rgba(0,0,0,.28);
+    cursor:pointer;
+  }
+  #btFab .btDot{
+    width:9px;height:9px;border-radius:50%;
+    background:#F59E0B;flex-shrink:0;
+  }
+  #btFab.connected{background:#0F7A4A}
+  #btFab.connected .btDot{background:#86EFAC}
+  #btFab:active{transform:scale(.95)}
+
+  #btPanel{
+    display:none;
+    position:fixed;
+    right:12px;
+    bottom:calc(132px + env(safe-area-inset-bottom));
+    width:248px;
+    background:#fff;color:#111827;
+    border:1px solid #FBCFE8;
+    border-radius:16px;
+    padding:12px;
+    z-index:261;
+    box-shadow:0 16px 38px rgba(0,0,0,.24);
+  }
+  #btPanel.show{display:block}
+  #btPanelHead{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:8px;
+  }
+  #btPanelHead b{font-size:13px;color:#EC4899}
+  #btPanelHead button{
+    background:#FEE2E2;color:#C0392B;border:0;
+    width:26px;height:26px;border-radius:50%;
+    font-weight:800;font-size:13px;cursor:pointer;
+  }
+  #btPanelStatus{
+    font-size:11px;color:#4B5563;
+    background:#FDF2F8;border:1px solid #FBCFE8;
+    border-radius:10px;padding:8px 10px;margin-bottom:8px;
+    line-height:1.35;word-break:break-word;
+  }
+  .btActBtn{
+    width:100%;border:0;border-radius:10px;
+    padding:10px;font-size:12px;font-weight:800;
+    color:#fff;background:#EC4899;margin-top:6px;cursor:pointer;
+  }
+  .btActBtn.green{background:#0F7A4A}
+  .btActBtn.gray{background:#6B7280}
+  .btActBtn.red{background:#C0392B}
+  .btActBtn:active{transform:scale(.98)}
+  .btSubLink{
+    display:block;text-align:center;margin-top:8px;
+    font-size:11px;font-weight:700;color:#6B7280;
+    text-decoration:underline;
   }
 </style>
 </head>
@@ -105,6 +173,24 @@
 </div>
 
 <div id="netToast"></div>
+
+<!-- WIDGET BLUETOOTH THERMAL -->
+<button type="button" id="btFab" onclick="toggleBtPanel()" title="Pengaturan Bluetooth Thermal">
+  <span class="btDot"></span>
+  <span id="btFabText">BT</span>
+</button>
+<div id="btPanel">
+  <div id="btPanelHead">
+    <b>Printer Thermal BT</b>
+    <button type="button" onclick="toggleBtPanel(false)">✕</button>
+  </div>
+  <div id="btPanelStatus">Status: Belum terhubung</div>
+  <button type="button" class="btActBtn green" onclick="widgetConnectBt(false)">Hubungkan Bluetooth</button>
+  <button type="button" class="btActBtn" onclick="widgetTestPrint()">Tes Cetak Struk</button>
+  <button type="button" class="btActBtn gray" onclick="widgetConnectBt(true)">Ganti Printer</button>
+  <button type="button" class="btActBtn red" onclick="widgetDisconnectBt()">Putuskan</button>
+  <a class="btSubLink" href="https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter" target="_blank" rel="noopener noreferrer">Download RawBT (Cadangan)</a>
+</div>
 
 <div id="shellBg">
   <b>MUMTAZ LAUNDRY</b>
@@ -222,18 +308,87 @@
     '0000ff00-0000-1000-8000-00805f9b34fb'
   ];
 
+  function updateBtWidgetUI(connected, name){
+    var fab = document.getElementById('btFab');
+    var fabTxt = document.getElementById('btFabText');
+    var st = document.getElementById('btPanelStatus');
+    var devName = name || (function(){ try{ return localStorage.getItem('mumtazBtName'); }catch(e){ return ''; } })() || 'Thermal 58mm';
+    if(fab){ fab.classList.toggle('connected', !!connected); }
+    if(fabTxt){ fabTxt.textContent = connected ? 'BT OK' : 'BT'; }
+    if(st){
+      st.innerHTML = connected
+        ? 'Status: <b style="color:#0F7A4A">Terhubung</b><br>Perangkat: <b>' + devName + '</b>'
+        : 'Status: <b style="color:#D97706">Belum terhubung</b><br>Terakhir: ' + devName;
+    }
+  }
+  function toggleBtPanel(force){
+    var p = document.getElementById('btPanel');
+    if(!p) return;
+    var show = typeof force === 'boolean' ? force : !p.classList.contains('show');
+    p.classList.toggle('show', show);
+    if(show){
+      var isConn = !!(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected);
+      updateBtWidgetUI(isConn, BT_STATE.device && BT_STATE.device.name);
+    }
+  }
+  async function widgetConnectBt(forceNew){
+    try{
+      showNetStatus(forceNew ? 'Memilih printer baru...' : 'Menghubungkan Bluetooth...', true);
+      await connectThermalPrinter(!!forceNew);
+      showNetStatus('Printer Bluetooth terhubung', true);
+    }catch(err){
+      var msg = (err && err.message) ? err.message : 'Gagal menghubungkan printer';
+      showNetStatus(msg, false);
+      postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name);
+    }
+  }
+  function widgetDisconnectBt(){
+    try{
+      if(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected){
+        BT_STATE.device.gatt.disconnect();
+      }
+    }catch(err){}
+    BT_STATE.characteristic = null;
+    postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name);
+    showNetStatus('Printer Bluetooth diputus', false);
+  }
+  async function widgetTestPrint(){
+    var sample = [
+      'MUMTAZ LAUNDRY',
+      '--------------------------------',
+      'TES CETAK BLUETOOTH',
+      'Status : Koneksi OK',
+      'Waktu  : ' + new Date().toLocaleString('id-ID'),
+      '--------------------------------',
+      'Siap digunakan!'
+    ].join('\n');
+    try{
+      showNetStatus('Mengirim tes cetak...', true);
+      var ch = await connectThermalPrinter(false);
+      var bytes = encodeEscPos(sample);
+      await writeChunks(ch, bytes);
+      showNetStatus('Tes cetak berhasil!', true);
+    }catch(err){
+      var msg = (err && err.message) ? err.message : 'Gagal tes cetak BT';
+      showNetStatus(msg + ' — mencoba RawBT...', false);
+      postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name);
+      triggerRawBtFallback(sample);
+    }
+  }
   function postBtStatusToFrame(connected, name){
+    var devName = name || (function(){ try{ return localStorage.getItem('mumtazBtName'); }catch(e){ return ''; } })() || 'Thermal 58mm';
+    updateBtWidgetUI(connected, devName);
     try{
       if(frame && frame.contentWindow){
         frame.contentWindow.postMessage({
           type: 'MUMTAZ_BT_STATUS',
           connected: !!connected,
-          name: name || (function(){ try{ return localStorage.getItem('mumtazBtName'); }catch(e){ return ''; } })() || 'Thermal 58mm'
+          name: devName
         }, '*');
       }
     }catch(err){}
   }
-
+  updateBtWidgetUI(false, '');
   function onBtDisconnected(){
     BT_STATE.characteristic = null;
     showNetStatus('Printer Bluetooth terputus', false);
