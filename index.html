@@ -204,6 +204,99 @@
     if(now - lastTouch <= 300){ e.preventDefault(); }
     lastTouch = now;
   }, {passive:false});
+ var BT_STATE = { device: null, characteristic: null };
+  var BT_SERVICES = [
+    '000018f0-0000-1000-8000-00805f9b34fb',
+    'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+    '49535343-fe7d-4ae5-8fa9-9fafd205e455'
+  ];
+
+  function encodeEscPos(text){
+    var clean = String(text || '')
+      .replace(/[^\x20-\x7E\n\r]/g, ' ')
+      .replace(/\r\n/g, '\n');
+    var encoder = new TextEncoder();
+    var body = encoder.encode(clean);
+    var init = new Uint8Array([0x1B, 0x40]);          // ESC @ (reset)
+    var alignLeft = new Uint8Array([0x1B, 0x61, 0x00]);
+    var feedCut = new Uint8Array([0x0A, 0x0A, 0x0A]); // feed 3 baris (58mm umumnya tanpa cutter)
+    var out = new Uint8Array(init.length + alignLeft.length + body.length + feedCut.length);
+    out.set(init, 0);
+    out.set(alignLeft, init.length);
+    out.set(body, init.length + alignLeft.length);
+    out.set(feedCut, init.length + alignLeft.length + body.length);
+    return out;
+  }
+
+  async function connectThermalPrinter(){
+    if(!navigator.bluetooth){
+      throw new Error('Browser/HP ini tidak mendukung Web Bluetooth. Gunakan Chrome Android.');
+    }
+    var device = BT_STATE.device;
+    if(!device){
+      device = await navigator.bluetooth.requestDevice({
+        acceptAllDevices: true,
+        optionalServices: BT_SERVICES
+      });
+      BT_STATE.device = device;
+      try{ localStorage.setItem('mumtazBtName', device.name || 'Thermal 58mm'); }catch(e){}
+    }
+    if(!device.gatt.connected){
+      await device.gatt.connect();
+    }
+    var server = device.gatt;
+    var services = await server.getPrimaryServices();
+    var targetChar = null;
+    for(var i=0; i<services.length && !targetChar; i++){
+      var chars = await services[i].getCharacteristics();
+      for(var j=0; j<chars.length; j++){
+        var p = chars[j].properties;
+        if(p.write || p.writeWithoutResponse){
+          targetChar = chars[j];
+          break;
+        }
+      }
+    }
+    if(!targetChar){
+      throw new Error('Characteristic write printer tidak ditemukan.');
+    }
+    BT_STATE.characteristic = targetChar;
+    return targetChar;
+  }
+
+  async function writeChunks(char, bytes){
+    var chunkSize = 180;
+    for(var i=0; i<bytes.length; i+=chunkSize){
+      var slice = bytes.slice(i, i + chunkSize);
+      if(char.properties.writeWithoutResponse){
+        await char.writeValueWithoutResponse(slice);
+      } else {
+        await char.writeValue(slice);
+      }
+      await new Promise(function(r){ setTimeout(r, 25); });
+    }
+  }
+
+  window.addEventListener('message', async function(e){
+    var data = e.data;
+    if(!data || data.type !== 'MUMTAZ_PRINT_ESC') return;
+    try{
+      showNetStatus('Menghubungkan printer Bluetooth...', true);
+      var ch = await connectThermalPrinter();
+      var bytes = encodeEscPos(data.text || '');
+      await writeChunks(ch, bytes);
+      showNetStatus('Struk berhasil dicetak ke Bluetooth', true);
+      if(frame && frame.contentWindow){
+        frame.contentWindow.postMessage({type:'MUMTAZ_PRINT_RESULT', ok:true}, '*');
+      }
+    } catch(err){
+      var msg = (err && err.message) ? err.message : 'Gagal print Bluetooth';
+      showNetStatus(msg, false);
+      if(frame && frame.contentWindow){
+        frame.contentWindow.postMessage({type:'MUMTAZ_PRINT_RESULT', ok:false, error:msg}, '*');
+      }
+    }
+  });
 </script>
 </body>
 </html>
