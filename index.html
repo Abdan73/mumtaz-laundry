@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
-<!-- Warna gelap kontras agar ikon jaringan/sinyal, Wi-Fi, baterai, & jam HP selalu jelas terlihat -->
-<meta name="theme-color" content="#0F2A44">
+<meta name="theme-color" content="#EC4899">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -19,21 +18,12 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   html,body{
     margin:0;padding:0;width:100%;height:100%;height:100dvh;
-    background:#0F2A44;
+    background:transparent;
     overscroll-behavior-y:auto;
   }
   body{
     -webkit-user-select:none;user-select:none;
     font-family:Inter,system-ui,Arial,sans-serif;
-  }
-
-  /* Area aman status bar HP (sinyal, data, baterai, jam) agar tidak tertutup konten */
-  #statusSafeBg{
-    position:fixed;top:0;left:0;right:0;
-    height:env(safe-area-inset-top);
-    background:#0F2A44;
-    z-index:300;
-    pointer-events:none;
   }
 
   /* Bar progres tipis di bawah status bar HP (tidak menutupi ikon jaringan) */
@@ -104,7 +94,6 @@
 </style>
 </head>
 <body>
-<div id="statusSafeBg" aria-hidden="true"></div>
 <div id="topProgress"></div>
 
 <div id="installBar">
