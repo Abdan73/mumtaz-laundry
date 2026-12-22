@@ -235,6 +235,14 @@
     <button type="button" id="btnSideLeft" onclick="setDrawerSide('left')">Laci Kiri</button>
     <button type="button" id="btnSideRight" class="active" onclick="setDrawerSide('right')">Laci Kanan</button>
   </div>
+  <div style="display:flex;flex-direction:column;gap:4px">
+    <label for="btFilterName" style="font-size:11px;font-weight:700;color:#4B5563">Cari Nama Printer (opsional)</label>
+    <input id="btFilterName" type="text" placeholder="Contoh: RPP, PRJ, MPT, Thermal"
+      oninput="saveBtFilterName(this.value)"
+      style="width:100%;padding:9px 10px;border:1px solid #FBCFE8;border-radius:10px;font-size:12px;outline:none">
+    <small style="font-size:10px;color:#6B7280">Kosongkan untuk filter printer otomatis, atau isi sebagian nama printer.</small>
+  </div>
+  <button type="button" class="btActBtn green" onclick="widgetConnectBt(false)">Hubungkan Printer</button>
   <button type="button" class="btActBtn green" onclick="widgetConnectBt(false)">Hubungkan Printer</button>
   <button type="button" class="btActBtn" onclick="widgetTestPrint()">Tes Cetak Struk</button>
   <button type="button" class="btActBtn gray" onclick="widgetConnectBt(true)">Ganti Printer</button>
@@ -376,6 +384,15 @@
   try{
     var savedSide = localStorage.getItem('mumtazBtDrawerSide');
     if(savedSide === 'left' || savedSide === 'right') DRAWER_SIDE = savedSide;
+  }catch(e){}
+
+  function saveBtFilterName(val){
+    try{ localStorage.setItem('mumtazBtFilter', String(val || '').trim()); }catch(e){}
+  }
+  try{
+    var savedFilter = localStorage.getItem('mumtazBtFilter');
+    var fInp = document.getElementById('btFilterName');
+    if(fInp && savedFilter) fInp.value = savedFilter;
   }catch(e){}
 
   function setDrawerSide(side){
@@ -531,10 +548,50 @@
       device = null;
     }
     if(!device){
-      device = await navigator.bluetooth.requestDevice({
-        acceptAllDevices: true,
-        optionalServices: BT_SERVICES
-      });
+      var customFilter = '';
+      try{
+        var inp = document.getElementById('btFilterName');
+        customFilter = (inp && inp.value ? inp.value : localStorage.getItem('mumtazBtFilter') || '').trim();
+      }catch(e){}
+
+      var reqOptions;
+      if(customFilter){
+        reqOptions = {
+          filters: [{ namePrefix: customFilter }],
+          optionalServices: BT_SERVICES
+        };
+      } else {
+        reqOptions = {
+          filters: [
+            { namePrefix: 'RPP' },
+            { namePrefix: 'PRJ' },
+            { namePrefix: 'MPT' },
+            { namePrefix: 'MTP' },
+            { namePrefix: 'POS' },
+            { namePrefix: 'PT-' },
+            { namePrefix: 'BT-' },
+            { namePrefix: 'Printer' },
+            { namePrefix: 'Thermal' },
+            { services: ['000018f0-0000-1000-8000-00805f9b34fb'] }
+          ],
+          optionalServices: BT_SERVICES
+        };
+      }
+
+      try{
+        device = await navigator.bluetooth.requestDevice(reqOptions);
+      }catch(errFilter){
+        var em = String((errFilter && errFilter.message) || '').toLowerCase();
+        // Jika dibatalkan user, langsung lempar error; jika tidak ada yang cocok, beritahu
+        if(em.indexOf('cancel') !== -1 || em.indexOf('chooser') !== -1){
+          throw errFilter;
+        }
+        throw new Error('Tidak ada printer yang cocok dengan nama "' + (customFilter || 'Printer Thermal') + '". Coba ubah/kosongkan filter.');
+      }
+
+      BT_STATE.device = device;
+      try{ localStorage.setItem('mumtazBtName', device.name || 'Thermal 58mm'); }catch(e){}
+    }
       BT_STATE.device = device;
       try{ localStorage.setItem('mumtazBtName', device.name || 'Thermal 58mm'); }catch(e){}
     }
