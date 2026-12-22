@@ -243,7 +243,6 @@
     <small style="font-size:10px;color:#6B7280">Kosongkan untuk filter printer otomatis, atau isi sebagian nama printer.</small>
   </div>
   <button type="button" class="btActBtn green" onclick="widgetConnectBt(false)">Hubungkan Printer</button>
-  <button type="button" class="btActBtn green" onclick="widgetConnectBt(false)">Hubungkan Printer</button>
   <button type="button" class="btActBtn" onclick="widgetTestPrint()">Tes Cetak Struk</button>
   <button type="button" class="btActBtn gray" onclick="widgetConnectBt(true)">Ganti Printer</button>
   <button type="button" class="btActBtn red" onclick="widgetDisconnectBt()">Putuskan</button>
@@ -509,13 +508,6 @@
 
   setDrawerSide(DRAWER_SIDE);
   updateBtWidgetUI(false, '');
-  var btTabEl = document.getElementById('btTab');
-  if (btTabEl) {
-    btTabEl.addEventListener('click', function (ev) {
-      ev.preventDefault();
-      if (typeof toggleBtDrawer === 'function') toggleBtDrawer();
-    });
-  }
 
   function onBtDisconnected(){
     BT_STATE.characteristic = null;
@@ -589,16 +581,12 @@
         device = await navigator.bluetooth.requestDevice(reqOptions);
       }catch(errFilter){
         var em = String((errFilter && errFilter.message) || '').toLowerCase();
-        // Jika dibatalkan user, langsung lempar error; jika tidak ada yang cocok, beritahu
         if(em.indexOf('cancel') !== -1 || em.indexOf('chooser') !== -1){
           throw errFilter;
         }
         throw new Error('Tidak ada printer yang cocok dengan nama "' + (customFilter || 'Printer Thermal') + '". Coba ubah/kosongkan filter.');
       }
 
-      BT_STATE.device = device;
-      try{ localStorage.setItem('mumtazBtName', device.name || 'Thermal 58mm'); }catch(e){}
-    }
       BT_STATE.device = device;
       try{ localStorage.setItem('mumtazBtName', device.name || 'Thermal 58mm'); }catch(e){}
     }
