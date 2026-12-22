@@ -509,6 +509,13 @@
 
   setDrawerSide(DRAWER_SIDE);
   updateBtWidgetUI(false, '');
+  var btTabEl = document.getElementById('btTab');
+  if (btTabEl) {
+    btTabEl.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      if (typeof toggleBtDrawer === 'function') toggleBtDrawer();
+    });
+  }
 
   function onBtDisconnected(){
     BT_STATE.characteristic = null;
